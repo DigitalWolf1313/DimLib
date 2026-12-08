@@ -16,7 +16,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.ServerLevelData;
@@ -62,9 +61,6 @@ public class DynamicDimensionsImpl {
         WorldData worldData = server.getWorldData();
         ServerLevelData serverLevelData = worldData.overworldData();
         
-        long seed = server.getWorldGenSettings().options().seed();
-        long obfuscatedSeed = BiomeManager.obfuscateSeed(seed);
-        
         DerivedLevelData derivedLevelData = new DerivedLevelData(
             worldData, serverLevelData
         );
@@ -76,8 +72,6 @@ public class DynamicDimensionsImpl {
             derivedLevelData,
             dimensionResourceKey,
             levelStem,
-            false, // isDebug
-            obfuscatedSeed,
             ImmutableList.of(),
             false // only true for overworld
         );
