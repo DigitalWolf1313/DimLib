@@ -25,7 +25,7 @@ public class MixinBackupConfirmScreen extends Screen {
     
     @Shadow
     @Final
-    protected BackupConfirmScreen.Listener onProceed;
+    protected BackupConfirmScreen.Listener listener;
     @Shadow
     private Checkbox eraseCache;
     @Shadow
@@ -43,18 +43,19 @@ public class MixinBackupConfirmScreen extends Screen {
      */
     @SuppressWarnings("JavadocReference")
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void onInitEnd(
-        Runnable runnable, BackupConfirmScreen.Listener listener,
-        Component component, Component component2, boolean bl, CallbackInfo ci
+    private void dimlib_onConstructed(
+        Screen lastScreen, BackupConfirmScreen.Listener listener,
+        Component title, Component description, boolean promptForCacheErase,
+        CallbackInfo ci
     ) {
         dimlib_isExperimentalWarning = Objects.equals(
-            component,
+            title,
             Component.translatable("selectWorld.backupQuestion.experimental")
         );
     }
     
     @Inject(method = "init", at = @At("RETURN"))
-    private void onInitEnd(CallbackInfo ci) {
+    private void dimlib_onInit(CallbackInfo ci) {
         if (dimlib_isExperimentalWarning) {
             int i = (this.message.getLineCount() + 1) * 9;
             addRenderableWidget(Button
@@ -66,7 +67,7 @@ public class MixinBackupConfirmScreen extends Screen {
                         DimLibConfig.suppressExperimentalWarning = true;
                         MidnightConfig.write(DimLibEntry.MODID);
                         
-                        this.onProceed.proceed(false, this.eraseCache.selected());
+                        this.listener.proceed(false, this.eraseCache.selected());
                     }
                 )
                 .bounds(

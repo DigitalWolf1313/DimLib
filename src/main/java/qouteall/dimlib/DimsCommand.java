@@ -173,7 +173,7 @@ public class DimsCommand {
     ) {
         ResourceLocation newDimId;
         try {
-            newDimId = ResourceLocation.parse(newDimensionId);
+            newDimId = new ResourceLocation(newDimensionId);
         }
         catch (Exception e) {
             context.getSource().sendFailure(Component.literal("Invalid dimension id"));

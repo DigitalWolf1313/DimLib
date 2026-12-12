@@ -1,11 +1,10 @@
 package qouteall.dimlib.mixin.common;
 
 import com.mojang.serialization.Lifecycle;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -38,7 +37,7 @@ public abstract class MixinMappedRegistry<T> implements IMappedRegistry {
     
     @Shadow
     @Final
-    private Reference2IntMap<T> toId;
+    private Object2IntMap<T> toId;
     
     @Shadow
     @Final
@@ -57,7 +56,11 @@ public abstract class MixinMappedRegistry<T> implements IMappedRegistry {
     
     @Shadow
     @Final
-    private Map<ResourceKey<T>, RegistrationInfo> registrationInfos;
+    private Map<T, Lifecycle> lifecycles;
+    
+    @Shadow
+    @Nullable
+    private List<Holder.Reference<T>> holdersInOrder;
     
     @Override
     public boolean dimlib_getIsFrozen() {
@@ -70,7 +73,7 @@ public abstract class MixinMappedRegistry<T> implements IMappedRegistry {
     }
     
     /**
-     * See {@link MappedRegistry#register(ResourceKey, Object, RegistrationInfo)}
+     * See {@link MappedRegistry#register(ResourceKey, Object, Lifecycle)}
      */
     @Override
     public boolean dimlib_forceRemove(ResourceLocation id) {
@@ -98,7 +101,10 @@ public abstract class MixinMappedRegistry<T> implements IMappedRegistry {
         
         byKey.remove(eleKey);
         byValue.remove(value);
-        registrationInfos.remove(eleKey);
+        lifecycles.remove(value);
+        
+        // The cached holder list would otherwise still contain the removed holder.
+        holdersInOrder = null;
         
         return true;
     }

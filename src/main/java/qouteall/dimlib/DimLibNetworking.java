@@ -4,15 +4,16 @@ import com.google.common.collect.ImmutableMap;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.apache.commons.lang3.Validate;
-import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qouteall.dimlib.api.DimensionAPI;
@@ -33,12 +33,8 @@ public class DimLibNetworking {
     
     public static record DimSyncPacket(
         CompoundTag dimIdToTypeIdTag
-    ) implements CustomPacketPayload {
-        public static final CustomPacketPayload.Type<DimSyncPacket> TYPE =
-            new Type<>(ResourceLocation.parse("dimlib:dim_sync"));
-        
-        public static final StreamCodec<FriendlyByteBuf, DimSyncPacket> CODEC =
-            StreamCodec.of((b, p) -> p.write(b), DimSyncPacket::read);
+    ) {
+        public static final ResourceLocation ID = new ResourceLocation("dimlib", "dim_sync");
         
         public static DimSyncPacket read(FriendlyByteBuf buf) {
             CompoundTag compoundTag = buf.readNbt();
@@ -47,6 +43,12 @@ public class DimLibNetworking {
         
         public void write(FriendlyByteBuf buf) {
             buf.writeNbt(dimIdToTypeIdTag);
+        }
+        
+        public Packet<ClientGamePacketListener> toVanillaPacket() {
+            FriendlyByteBuf buf = PacketByteBufs.create();
+            write(buf);
+            return ServerPlayNetworking.createS2CPacket(ID, buf);
         }
         
         public static DimSyncPacket createPacket(MinecraftServer server) {
@@ -86,12 +88,12 @@ public class DimLibNetworking {
             for (String key : tag.getAllKeys()) {
                 ResourceKey<Level> dimId = ResourceKey.create(
                     Registries.DIMENSION,
-                    ResourceLocation.parse(key)
+                    new ResourceLocation(key)
                 );
                 String dimTypeId = tag.getString(key);
                 ResourceKey<DimensionType> dimType = ResourceKey.create(
                     Registries.DIMENSION_TYPE,
-                    ResourceLocation.parse(dimTypeId)
+                    new ResourceLocation(dimTypeId)
                 );
                 builder.put(dimId, dimType);
             }
@@ -100,7 +102,7 @@ public class DimLibNetworking {
         }
         
         @Environment(EnvType.CLIENT)
-        public void handle(ClientGamePacketListener listener) {
+        public void handle(ClientPacketListener listener) {
             Validate.isTrue(
                 Minecraft.getInstance().isSameThread(),
                 "Not running in client thread"
@@ -119,27 +121,23 @@ public class DimLibNetworking {
                 ClientDimensionInfo.getDimensionIds()
             );
         }
-        
-        @Override
-        public @NotNull Type<? extends CustomPacketPayload> type() {
-            return TYPE;
-        }
-    }
-    
-    public static void init() {
-        PayloadTypeRegistry.playS2C().register(
-            DimSyncPacket.TYPE, DimSyncPacket.CODEC
-        );
     }
     
     @SuppressWarnings("resource")
     @Environment(EnvType.CLIENT)
     public static void initClient() {
         ClientPlayNetworking.registerGlobalReceiver(
-            DimSyncPacket.TYPE,
-            (p, c) -> {
-                // it's now handled in client thread, not networking thread
-                p.handle(c.client().getConnection());
+            DimSyncPacket.ID,
+            (client, listener, buf, responseSender) -> {
+                // The buffer is only valid during this callback, so it is read before changing thread.
+                DimSyncPacket packet = DimSyncPacket.read(buf);
+                
+                if (client.isSameThread()) {
+                    packet.handle(listener);
+                }
+                else {
+                    client.execute(() -> packet.handle(listener));
+                }
             }
         );
     }
