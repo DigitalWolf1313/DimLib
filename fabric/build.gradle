@@ -1,0 +1,106 @@
+
+plugins {
+	id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
+	id 'maven-publish'
+
+	id "me.modmuss50.mod-publish-plugin" version "0.3.5"
+	// https://modmuss50.github.io/mod-publish-plugin/
+}
+
+base {
+	archivesName = "${project.archives_base_name}-fabric"
+}
+
+repositories {
+	mavenCentral()
+
+	maven {
+		url = "https://api.modrinth.com/maven"
+	}
+}
+
+sourceSets {
+	main {
+		java {
+			srcDir rootProject.file('src/main/java')
+		}
+		resources {
+			srcDir rootProject.file('src/main/resources')
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+	implementation "maven.modrinth:midnightlib:${project.midnightlib_fabric_version}"
+	include "maven.modrinth:midnightlib:${project.midnightlib_fabric_version}"
+
+	compileOnly "maven.modrinth:modmenu:${modmenu_version}"
+	localRuntime "maven.modrinth:modmenu:${modmenu_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_${project.base.archivesName.get()}"}
+	}
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			artifactId = base.archivesName.get()
+			from components.java
+		}
+	}
+}
+
+publishMods {
+	file = jar.archiveFile
+	changelog = rootProject.file("changelog.md").text
+	type = ALPHA
+	modLoaders.add("fabric")
+
+	displayName = "v${project.mod_version}-mc${project.minecraft_version}-fabric"
+	version = "v${project.mod_version}-mc${project.minecraft_version}-fabric"
+
+	modrinth {
+		projectId = "WECKae1F"
+		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+		minecraftVersions.add(minecraft_version)
+
+		requires {
+			slug = "fabric-api"
+		}
+	}
+	github {
+		repository = "iPortalTeam/DimLib"
+		accessToken = providers.environmentVariable("GITHUB_TOKEN")
+		commitish = "${project.git_branch}"
+	}
+}

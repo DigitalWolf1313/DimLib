@@ -17,13 +17,13 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-          "qouteall.dimlib.DimLibEntry"
+          "qouteall.dimlib.fabric.DimLibFabric"
 		],
 		"client": [
-			"qouteall.dimlib.DimLibEntryClient"
+			"qouteall.dimlib.fabric.DimLibFabricClient"
 		],
 		"modmenu": [
-			"qouteall.dimlib.config.DimLibModmenuIntegration"
+			"qouteall.dimlib.fabric.DimLibModmenuIntegration"
 		]
 	},
 	"mixins": [
