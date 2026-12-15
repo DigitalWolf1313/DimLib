@@ -3,7 +3,6 @@ package qouteall.dimlib;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Lifecycle;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
@@ -124,7 +123,7 @@ public class DynamicDimensionsImpl {
         
         LOGGER.info("Added Dimension {}", dimensionId);
         
-        var dimSyncPacket = ServerPlayNetworking.createS2CPacket(
+        var dimSyncPacket = DimLibNetworking.createClientboundPacket(
             DimLibNetworking.DimSyncPacket.createPacket(server)
         );
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -218,7 +217,7 @@ public class DynamicDimensionsImpl {
             
             LOGGER.info("Removed Dimension {}", dimension.location());
             
-            Packet<ClientCommonPacketListener> dimSyncPacket = ServerPlayNetworking.createS2CPacket(
+            Packet<ClientCommonPacketListener> dimSyncPacket = DimLibNetworking.createClientboundPacket(
                 DimLibNetworking.DimSyncPacket.createPacket(server)
             );
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {

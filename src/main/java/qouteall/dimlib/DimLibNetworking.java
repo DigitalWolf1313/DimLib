@@ -1,10 +1,6 @@
 package qouteall.dimlib;
 
 import com.google.common.collect.ImmutableMap;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -12,6 +8,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientCommonPacketListener;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceKey;
@@ -99,7 +98,6 @@ public class DimLibNetworking {
             return builder.build();
         }
         
-        @Environment(EnvType.CLIENT)
         public void handle(ClientGamePacketListener listener) {
             Validate.isTrue(
                 Minecraft.getInstance().isSameThread(),
@@ -126,21 +124,8 @@ public class DimLibNetworking {
         }
     }
     
-    public static void init() {
-        PayloadTypeRegistry.playS2C().register(
-            DimSyncPacket.TYPE, DimSyncPacket.CODEC
-        );
-    }
-    
-    @SuppressWarnings("resource")
-    @Environment(EnvType.CLIENT)
-    public static void initClient() {
-        ClientPlayNetworking.registerGlobalReceiver(
-            DimSyncPacket.TYPE,
-            (p, c) -> {
-                // it's now handled in client thread, not networking thread
-                p.handle(c.client().getConnection());
-            }
-        );
+    // The loader entry point must register the payload type before this packet is sent.
+    public static Packet<ClientCommonPacketListener> createClientboundPacket(CustomPacketPayload payload) {
+        return new ClientboundCustomPayloadPacket(payload);
     }
 }
