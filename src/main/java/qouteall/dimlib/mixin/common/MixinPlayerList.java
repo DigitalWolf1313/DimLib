@@ -1,6 +1,5 @@
 package qouteall.dimlib.mixin.common;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -28,7 +27,7 @@ public class MixinPlayerList {
         CallbackInfo ci
     ) {
         player.connection.send(
-            ServerPlayNetworking.createClientboundPacket(
+            DimLibNetworking.createClientboundPacket(
                 DimLibNetworking.DimSyncPacket.createPacket(player.level().getServer())
             )
         );

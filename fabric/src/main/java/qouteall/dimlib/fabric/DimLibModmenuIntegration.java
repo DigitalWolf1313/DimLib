@@ -1,4 +1,4 @@
-package qouteall.dimlib.config;
+package qouteall.dimlib.fabric;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
