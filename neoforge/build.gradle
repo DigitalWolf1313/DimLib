@@ -1,0 +1,116 @@
+
+plugins {
+	id 'java-library'
+	id 'maven-publish'
+	id 'net.neoforged.moddev' version '2.0.147'
+
+	id "me.modmuss50.mod-publish-plugin" version "0.3.5"
+}
+
+base {
+	archivesName = "${project.archives_base_name}-neoforge"
+}
+
+repositories {
+	mavenCentral()
+
+	maven {
+		url = "https://api.modrinth.com/maven"
+	}
+}
+
+sourceSets {
+	main {
+		java {
+			srcDir rootProject.file('src/main/java')
+		}
+		resources {
+			srcDir rootProject.file('src/main/resources')
+		}
+	}
+}
+
+neoForge {
+	version = project.neoforge_version
+
+	mods {
+		dimlib {
+			sourceSet sourceSets.main
+		}
+	}
+
+	runs {
+		client {
+			client()
+		}
+		server {
+			server()
+		}
+	}
+}
+
+dependencies {
+	implementation "maven.modrinth:midnightlib:${project.midnightlib_neoforge_version}"
+	jarJar("maven.modrinth:midnightlib") {
+		version {
+			strictly "[${project.midnightlib_neoforge_version},)"
+			prefer project.midnightlib_neoforge_version
+		}
+	}
+}
+
+processResources {
+	// The mod version in the metadata omits the Minecraft version suffix.
+	inputs.property "version", project.mod_version
+
+	filesMatching("META-INF/neoforge.mods.toml") {
+		expand "version": project.mod_version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_${project.base.archivesName.get()}"}
+	}
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			artifactId = base.archivesName.get()
+			from components.java
+		}
+	}
+}
+
+publishMods {
+	file = jar.archiveFile
+	changelog = rootProject.file("changelog.md").text
+	type = ALPHA
+	modLoaders.add("neoforge")
+
+	displayName = "v${project.mod_version}-mc${project.minecraft_version}-neoforge"
+	version = "v${project.mod_version}-mc${project.minecraft_version}-neoforge"
+
+	modrinth {
+		projectId = "WECKae1F"
+		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+		minecraftVersions.add(minecraft_version)
+	}
+	github {
+		repository = "iPortalTeam/DimLib"
+		accessToken = providers.environmentVariable("GITHUB_TOKEN")
+		commitish = "${project.git_branch}"
+	}
+}

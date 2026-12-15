@@ -1,9 +1,5 @@
 package qouteall.dimlib.api;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -20,6 +16,8 @@ import qouteall.dimlib.ClientDimensionInfo;
 import qouteall.dimlib.DimensionImpl;
 import qouteall.dimlib.DimensionTemplate;
 import qouteall.dimlib.DynamicDimensionsImpl;
+import qouteall.dimlib.api.event.Event;
+import qouteall.dimlib.api.event.EventFactory;
 import qouteall.dimlib.ducks.IMinecraftServer;
 
 import java.util.Map;
@@ -223,7 +221,6 @@ public class DimensionAPI {
     /**
      * @return The dimension ids. Can be called in client.
      */
-    @Environment(EnvType.CLIENT)
     public static Set<ResourceKey<Level>> getClientDimensionIds() {
         return ClientDimensionInfo.getDimensionIds();
     }
@@ -231,7 +228,6 @@ public class DimensionAPI {
     /**
      * @return The map from dimension id to dimension type id. Can be called in client.
      */
-    @Environment(EnvType.CLIENT)
     public static Map<ResourceKey<Level>, ResourceKey<DimensionType>> getClientDimensionIdToTypeMap() {
         return ClientDimensionInfo.getDimensionIdToType();
     }
